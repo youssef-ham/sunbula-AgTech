@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 
 const suggestions = [
@@ -27,27 +28,169 @@ const suggestions = [
   },
 ];
 
+const WS_BASE = "ws://localhost:8000";
+
 function AIChat() {
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      text: "Hello! I'm SANBOL AI, your smart agricultural assistant. 🌱\n\nI can help you understand soil analysis, irrigation, fertilizers, and crop health. What would you like to know today?",
+      text: "Hello! I'm Sunbula AI, your smart agricultural assistant. 🌱\n\nI can help you understand soil analysis, irrigation, fertilizers, and crop health. What would you like to know today?",
     },
   ]);
 
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [recording, setRecording] = useState(false);
+
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
+  const socketRef = useRef(null);
+  const mediaRecorderRef = useRef(null);
+  const mediaStreamRef = useRef(null);
+  const audioChunksRef = useRef([]);
+  const audioQueueRef = useRef([]);
+  const isPlayingAudioRef = useRef(false);
+  const voiceTranscriptReceivedRef = useRef(false);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
-  const sendMessage = async (customMessage) => {
+  // Update the latest assistant message
+  const updateLastAssistant = (text, append = false) => {
+    setMessages((prev) => {
+      const updated = [...prev];
+
+      for (let i = updated.length - 1; i >= 0; i--) {
+        if (updated[i].role === "assistant") {
+          updated[i] = {
+            ...updated[i],
+            text: append ? updated[i].text + text : text,
+          };
+          return updated;
+        }
+      }
+
+      return [...updated, { role: "assistant", text }];
+    });
+  };
+
+  // Play received audio chunks one after another
+  const playNextAudio = () => {
+    if (isPlayingAudioRef.current) return;
+
+    const nextAudio = audioQueueRef.current.shift();
+
+    if (!nextAudio) return;
+
+    isPlayingAudioRef.current = true;
+
+    const audio = new Audio(nextAudio);
+
+    audio.onended = () => {
+      isPlayingAudioRef.current = false;
+      playNextAudio();
+    };
+
+    audio.onerror = () => {
+      isPlayingAudioRef.current = false;
+      playNextAudio();
+    };
+
+    audio.play().catch((error) => {
+      console.warn("Audio playback error:", error);
+      isPlayingAudioRef.current = false;
+      playNextAudio();
+    });
+  };
+
+  const enqueueAudio = (base64Audio) => {
+    if (!base64Audio) return;
+
+    audioQueueRef.current.push(
+      `data:audio/mpeg;base64,${base64Audio}`
+    );
+
+    playNextAudio();
+  };
+
+  // Handle messages received from Python WebSocket
+  const handleSocketMessage = (event, source) => {
+    try {
+      const data = JSON.parse(event.data);
+
+      if (data.type === "status") {
+        console.log("AI Status:", data.message);
+        return;
+      }
+
+      if (data.type === "transcript") {
+        if (source === "voice") {
+          voiceTranscriptReceivedRef.current = true;
+
+          setMessages((prev) => [
+            ...prev,
+            { role: "user", text: data.text },
+            { role: "assistant", text: "" },
+          ]);
+        }
+
+        return;
+      }
+
+      if (data.type === "speech") {
+        if (data.text) {
+          updateLastAssistant(data.text, true);
+        }
+
+        if (data.data) {
+          enqueueAudio(data.data);
+        }
+
+        return;
+      }
+
+      if (data.type === "done") {
+        setLoading(false);
+
+        if (socketRef.current) {
+          socketRef.current.close();
+          socketRef.current = null;
+        }
+
+        return;
+      }
+
+      if (data.type === "error" || data.error) {
+        throw new Error(data.message || data.error);
+      }
+    } catch (error) {
+      console.error("WebSocket message error:", error);
+
+      if (source === "voice" && !voiceTranscriptReceivedRef.current) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            text: `Sorry, something went wrong: ${error.message}`,
+          },
+        ]);
+      } else {
+        updateLastAssistant(
+          `\n\nSorry, something went wrong: ${error.message}`,
+          true
+        );
+      }
+
+      setLoading(false);
+    }
+  };
+
+  // Send a text message through Python WebSocket
+  const sendMessage = (customMessage) => {
     const message = (customMessage ?? input).trim();
 
-    if (!message || loading) return;
+    if (!message || loading || recording) return;
 
     setMessages((prev) => [
       ...prev,
@@ -58,92 +201,183 @@ function AIChat() {
     setInput("");
     setLoading(true);
 
+    const socket = new WebSocket(`${WS_BASE}/ws/text-chat`);
+    socketRef.current = socket;
+
+    socket.onopen = () => {
+      socket.send(JSON.stringify({ message }));
+    };
+
+    socket.onmessage = (event) => {
+      handleSocketMessage(event, "text");
+    };
+
+    socket.onerror = () => {
+      updateLastAssistant(
+        "Unable to connect to Sunbula AI. Please check that the Python server is running."
+      );
+      setLoading(false);
+    };
+
+    socket.onclose = () => {
+      if (socketRef.current === socket) {
+        socketRef.current = null;
+      }
+    };
+
+    textareaRef.current?.focus();
+  };
+
+  // Start voice recording and connect to Python WebSocket
+  const startVoiceRecording = async () => {
+    if (loading || recording) return;
+
     try {
-      const response = await fetch("http://localhost:5000/api/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ message }),
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error(
+          "Microphone access is not supported by this browser."
+        );
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: true,
       });
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        let errorMessage = "SANBOL AI is temporarily unavailable.";
+      mediaStreamRef.current = stream;
 
-        try {
-          const errorData = JSON.parse(errorText);
-          errorMessage = errorData.error || errorMessage;
-        } catch {
-          errorMessage = errorText || errorMessage;
-        }
+      const socket = new WebSocket(`${WS_BASE}/ws/voice-chat`);
+      socketRef.current = socket;
 
-        throw new Error(errorMessage);
-      }
+      socket.onmessage = (event) => {
+        handleSocketMessage(event, "voice");
+      };
 
-      if (!response.body) {
-        throw new Error("Streaming is not supported by this browser.");
-      }
+      socket.onerror = () => {
+        console.error("Voice WebSocket connection error.");
+      };
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
+      await new Promise((resolve, reject) => {
+        socket.onopen = resolve;
 
-      const processLine = (line) => {
-        if (!line.trim()) return;
+        socket.onerror = () => {
+          reject(new Error("Could not connect to the AI voice service."));
+        };
+      });
 
-        const data = JSON.parse(line);
+      voiceTranscriptReceivedRef.current = false;
+      audioChunksRef.current = [];
 
-        if (data.error) {
-          throw new Error(data.error);
-        }
+      const mimeType = MediaRecorder.isTypeSupported(
+        "audio/webm;codecs=opus"
+      )
+        ? "audio/webm;codecs=opus"
+        : "audio/webm";
 
-        if (data.text) {
-          setMessages((prev) =>
-            prev.map((item, index) =>
-              index === prev.length - 1
-                ? { ...item, text: item.text + data.text }
-                : item,
-            ),
-          );
+      const recorder = new MediaRecorder(stream, { mimeType });
+
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
         }
       };
 
-      while (true) {
-        const { value, done } = await reader.read();
+      recorder.onstop = async () => {
+        try {
+          const audioBlob = new Blob(audioChunksRef.current, {
+            type: mimeType,
+          });
 
-        buffer += decoder.decode(value || new Uint8Array(), {
-          stream: !done,
-        });
+          if (!audioBlob.size) {
+            throw new Error("No audio was recorded.");
+          }
 
-        const lines = buffer.split("\n");
-        buffer = lines.pop() || "";
+          setLoading(true);
 
-        for (const line of lines) {
-          processLine(line);
+          const audioBuffer = await audioBlob.arrayBuffer();
+
+          if (socket.readyState !== WebSocket.OPEN) {
+            throw new Error("Voice connection was closed.");
+          }
+
+          socket.send(audioBuffer);
+        } catch (error) {
+          console.error("Voice recording error:", error);
+
+          setMessages((prev) => [
+            ...prev,
+            {
+              role: "assistant",
+              text: `Voice error: ${error.message}`,
+            },
+          ]);
+
+          setLoading(false);
+        } finally {
+          stream.getTracks().forEach((track) => track.stop());
+          mediaStreamRef.current = null;
         }
+      };
 
-        if (done) break;
-      }
-
-      if (buffer.trim()) {
-        processLine(buffer);
-      }
+      recorder.start();
+      setRecording(true);
     } catch (error) {
-      console.error("Chat Error:", error);
+      console.error("Microphone error:", error);
 
-      setMessages((prev) =>
-        prev.map((item, index) =>
-          index === prev.length - 1
-            ? { ...item, text: `Sorry, something went wrong: ${error.message}` }
-            : item,
-        ),
+      mediaStreamRef.current?.getTracks().forEach((track) => {
+        track.stop();
+      });
+
+      mediaStreamRef.current = null;
+
+      socketRef.current?.close();
+      socketRef.current = null;
+
+      setRecording(false);
+
+      alert(
+        error.message ||
+          "Could not access the microphone. Please check your browser permissions."
       );
-    } finally {
-      setLoading(false);
-      textareaRef.current?.focus();
     }
   };
+
+  // Stop recording and send audio to Python
+  const stopVoiceRecording = () => {
+    if (
+      mediaRecorderRef.current &&
+      mediaRecorderRef.current.state !== "inactive"
+    ) {
+      mediaRecorderRef.current.stop();
+      setRecording(false);
+    }
+  };
+
+  const toggleVoiceRecording = () => {
+    if (recording) {
+      stopVoiceRecording();
+    } else {
+      startVoiceRecording();
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (
+        mediaRecorderRef.current &&
+        mediaRecorderRef.current.state !== "inactive"
+      ) {
+        mediaRecorderRef.current.stop();
+      }
+
+      mediaStreamRef.current?.getTracks().forEach((track) => {
+        track.stop();
+      });
+
+      socketRef.current?.close();
+    };
+  }, []);
 
   const handleKeyDown = (event) => {
     if (event.key === "Enter" && !event.shiftKey) {
@@ -155,13 +389,14 @@ function AIChat() {
   const isWelcome = messages.length === 1;
 
   return (
-    <div className="sanbol-ai-page">
+    <div className="Sunbula-ai-page">
       <header className="ai-top-header">
         <div className="ai-title-group">
           <div className="ai-main-logo">🌿</div>
+
           <div>
             <h1>
-              SANBOL <span>AI</span>
+              Sunbula <span>AI</span>
             </h1>
             <p>Your intelligent agricultural companion</p>
           </div>
@@ -190,7 +425,7 @@ function AIChat() {
               <h2>
                 Growing smarter,
                 <br />
-                <span>with SANBOL AI.</span>
+                <span>with Sunbula AI.</span>
               </h2>
 
               <p className="ai-welcome-description">
@@ -208,10 +443,12 @@ function AIChat() {
                     disabled={loading}
                   >
                     <span className="suggestion-icon">{item.icon}</span>
+
                     <span className="suggestion-content">
                       <strong>{item.title}</strong>
                       <small>{item.description}</small>
                     </span>
+
                     <span className="suggestion-arrow">↗</span>
                   </button>
                 ))}
@@ -226,20 +463,24 @@ function AIChat() {
                   <span className="conversation-label">CONVERSATION</span>
                   <h2>Let's talk agriculture.</h2>
                 </div>
+
                 <span className="conversation-count">
                   {messages.length - 1} messages
                 </span>
               </div>
 
               {messages.slice(1).map((message, index) => (
-                <div key={index} className={`ai-message-row ${message.role}`}>
+                <div
+                  key={index}
+                  className={`ai-message-row ${message.role}`}
+                >
                   {message.role === "assistant" && (
                     <div className="ai-avatar">🌿</div>
                   )}
 
                   <div className="ai-message-content">
                     <span className="ai-message-name">
-                      {message.role === "user" ? "You" : "SANBOL AI"}
+                      {message.role === "user" ? "You" : "Sunbula AI"}
                     </span>
 
                     <div className="ai-message-bubble">
@@ -274,9 +515,9 @@ function AIChat() {
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask SANBOL AI anything about farming..."
+              placeholder="Ask Sunbula AI anything about farming..."
               rows={2}
-              disabled={loading}
+              disabled={loading || recording}
             />
 
             <div className="ai-composer-bottom">
@@ -284,27 +525,52 @@ function AIChat() {
                 <span>↵</span> Enter to send · Shift + Enter for new line
               </span>
 
-              <button
-                className="ai-send-button"
-                onClick={() => sendMessage()}
-                disabled={!input.trim() || loading}
-                aria-label="Send message"
-              >
-                {loading ? (
-                  <span className="send-loading">•••</span>
-                ) : (
-                  <>
-                    Send <span>➤</span>
-                  </>
-                )}
-              </button>
+              <div className="ai-composer-actions">
+                <button
+                  type="button"
+                  className={`ai-mic-button ${recording ? "recording" : ""}`}
+                  onClick={toggleVoiceRecording}
+                  disabled={loading && !recording}
+                  aria-label={
+                    recording ? "Stop recording" : "Start voice recording"
+                  }
+                  title={
+                    recording ? "Stop recording" : "Record voice message"
+                  }
+                >
+                  {recording ? "⏹" : "🎙️"}
+                </button>
+
+                <button
+                  className="ai-send-button"
+                  onClick={() => sendMessage()}
+                  disabled={!input.trim() || loading || recording}
+                  aria-label="Send message"
+                >
+                  {loading ? (
+                    <span className="send-loading">•••</span>
+                  ) : (
+                    <>
+                      Send <span>➤</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
 
-          <p className="ai-disclaimer">
-            SANBOL AI can make mistakes. Always verify important agricultural
-            decisions.
-          </p>
+          {recording && (
+            <p className="ai-disclaimer">
+              🔴 Recording... Press the microphone button again to send.
+            </p>
+          )}
+
+          {!recording && (
+            <p className="ai-disclaimer">
+              Sunbula AI can make mistakes. Always verify important agricultural
+              decisions.
+            </p>
+          )}
         </div>
       </main>
     </div>

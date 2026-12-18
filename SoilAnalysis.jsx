@@ -37,7 +37,7 @@ function SoilAnalysis() {
         <div className="soil-loading">
           <span>🌱</span>
           <h2>Loading Soil Analysis...</h2>
-          <p>Connecting to SANBOL sensors</p>
+          <p>Connecting to Sunbula sensors</p>
         </div>
       </div>
     );
@@ -132,7 +132,7 @@ function SoilAnalysis() {
         <div className="soil-overview-icon">🌿</div>
         <div>
           <h2>Soil Monitoring Overview</h2>
-          <p>SANBOL is receiving sensor readings from the backend.</p>
+          <p>Sunbula is receiving sensor readings from the backend.</p>
         </div>
         <div className="soil-sensor-count">
           <strong>06</strong>
@@ -144,7 +144,7 @@ function SoilAnalysis() {
       <div className="soil-section-heading">
         <div>
           <h2>Sensor Measurements</h2>
-          <p>Latest values received from SANBOL</p>
+          <p>Latest values received from Sunbula</p>
         </div>
         <span>Auto refresh: 3 seconds</span>
       </div>
@@ -179,7 +179,7 @@ function SoilAnalysis() {
         <div>
           <span>Last Sensor Update</span>
           <h3>{formattedTime}</h3>
-          <p>Latest data received from SANBOL backend</p>
+          <p>Latest data received from Sunbula backend</p>
         </div>
 
         <div className="soil-update-indicator">
@@ -190,7 +190,7 @@ function SoilAnalysis() {
 
       {/* FOOTER */}
       <div className="soil-page-footer">
-        <span>🌱 SANBOL Smart Agriculture</span>
+        <span>🌱 Sunbula Smart Agriculture</span>
         <span>Live Soil Monitoring System</span>
       </div>
     </div>

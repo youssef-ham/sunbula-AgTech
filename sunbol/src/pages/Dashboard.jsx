@@ -64,8 +64,10 @@ function Dashboard() {
       {/* HEADER */}
       <div className="dashboard-header">
         <div>
-          <span className="dashboard-eyebrow">SMART AGRICULTURE SYSTEM</span>
-          <h1>Welcome to SANBOL 🌱</h1>
+          <span className="dashboard-eyebrow">
+            SMART AGRICULTURE SYSTEM
+          </span>
+          <h1>Welcome to Sunbula 🌱</h1>
           <p>
             Monitor your agricultural robot and soil conditions from one place.
           </p>
@@ -237,7 +239,7 @@ function Dashboard() {
       </section>
 
       <div className="dashboard-footer">
-        <span>🌱 SANBOL Smart Agriculture System</span>
+        <span>🌱 Sunbula Smart Agriculture System</span>
         <span>Monitoring your farm intelligently</span>
       </div>
     </div>

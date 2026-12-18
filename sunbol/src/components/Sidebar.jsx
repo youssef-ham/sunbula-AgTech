@@ -5,7 +5,7 @@ function Sidebar() {
     <aside className="sidebar">
       <div className="brand">
         <span className="brand-icon">🌱</span>
-        <h2>SANBOL</h2>
+        <h2>Sunbula</h2>
       </div>
 
       <nav className="sidebar-menu">

@@ -27,7 +27,7 @@ function RobotControl() {
         <div>
           <span className="robot-eyebrow">ROBOT MANAGEMENT SYSTEM</span>
           <h1>Robot Control</h1>
-          <p>Control and monitor your SANBOL agricultural robot.</p>
+          <p>Control and monitor your Sunbula agricultural robot.</p>
         </div>
 
         <div className="robot-connection-badge">
@@ -203,7 +203,7 @@ function RobotControl() {
       </section>
 
       <div className="robot-page-footer">
-        <span>🤖 SANBOL Robot Management</span>
+        <span>🤖 Sunbula Robot Management</span>
         <span>Smart Agricultural Control System</span>
       </div>
     </div>

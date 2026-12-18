@@ -21,7 +21,7 @@ function App() {
         <div className="main-area">
           <header className="topbar">
             <div>
-              <h3>SANBOL Agricultural Robot</h3>
+              <h3>Sunbula Agricultural Robot</h3>
               <p>Smart farming control system</p>
             </div>
 

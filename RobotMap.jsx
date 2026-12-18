@@ -10,7 +10,7 @@ function RobotMap() {
     <div className="robot-map-page">
       <div className="dashboard-header">
         <h1>Robot Location</h1>
-        <p>Track SANBOL robot on the live map</p>
+        <p>Track Sunbula robot on the live map</p>
       </div>
 
       <div className="map-info">
@@ -41,7 +41,7 @@ function RobotMap() {
             }}
           >
             <Popup>
-              SANBOL Robot 🌱
+              Sunbula Robot 🌱
               <br />
               Demo Location
             </Popup>

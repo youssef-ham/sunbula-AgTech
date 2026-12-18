@@ -164,7 +164,7 @@ function ScanHistory() {
       </section>
 
       <div className="scan-page-footer">
-        <span>🌱 SANBOL Smart Agriculture</span>
+        <span>🌱 Sunbula Smart Agriculture</span>
         <span>Soil Analysis Records</span>
       </div>
     </div>

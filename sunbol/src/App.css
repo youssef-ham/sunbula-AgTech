@@ -1082,30 +1082,30 @@ a {
   }
 }
 /* =====================================
-   SANBOL - PROFESSIONAL DESIGN UPDATE
+   Sunbula - PROFESSIONAL DESIGN UPDATE
 ===================================== */
 
 :root {
-  --sanbol-primary: #173d30;
-  --sanbol-green: #347451;
-  --sanbol-light: #eaf2ec;
-  --sanbol-bg: #f5f7f5;
-  --sanbol-card: #ffffff;
-  --sanbol-text: #26352d;
-  --sanbol-muted: #78867d;
-  --sanbol-border: #e6ece7;
+  --Sunbula-primary: #173d30;
+  --Sunbula-green: #347451;
+  --Sunbula-light: #eaf2ec;
+  --Sunbula-bg: #f5f7f5;
+  --Sunbula-card: #ffffff;
+  --Sunbula-text: #26352d;
+  --Sunbula-muted: #78867d;
+  --Sunbula-border: #e6ece7;
 }
 
 /* Main Layout */
 
 .app-layout {
-  background: var(--sanbol-bg);
+  background: var(--Sunbula-bg);
   min-height: 100vh;
 }
 
 .main-area {
   min-width: 0;
-  background: var(--sanbol-bg);
+  background: var(--Sunbula-bg);
 }
 
 .page-content {
@@ -1170,18 +1170,18 @@ a {
   height: 85px;
   background: #ffffff;
   padding: 0 32px;
-  border-bottom: 1px solid var(--sanbol-border);
+  border-bottom: 1px solid var(--Sunbula-border);
   box-shadow: 0 2px 10px rgba(20, 50, 35, 0.025);
 }
 
 .topbar h3 {
-  color: var(--sanbol-primary);
+  color: var(--Sunbula-primary);
   font-size: 19px;
   font-weight: 700;
 }
 
 .topbar p {
-  color: var(--sanbol-muted);
+  color: var(--Sunbula-muted);
 }
 
 .top-status {
@@ -1350,7 +1350,7 @@ a {
   }
 }
 /* =================================
-   SANBOL PREMIUM DASHBOARD
+   Sunbula PREMIUM DASHBOARD
 ================================= */
 
 .dashboard-page {
@@ -1860,7 +1860,7 @@ a {
   }
 }
 /* ==================================
-   SANBOL PREMIUM SOIL ANALYSIS
+   Sunbula PREMIUM SOIL ANALYSIS
 ================================== */
 
 .modern-soil-page {
@@ -2228,7 +2228,7 @@ a {
   }
 }
 /* =================================
-   SANBOL PREMIUM ROBOT CONTROL
+   Sunbula PREMIUM ROBOT CONTROL
 ================================= */
 
 .modern-robot-page {
@@ -2629,7 +2629,7 @@ a {
   }
 }
 /* =================================
-   SANBOL PREMIUM SCAN HISTORY
+   Sunbula PREMIUM SCAN HISTORY
 ================================= */
 
 .modern-scan-page {
@@ -2962,7 +2962,7 @@ a {
     width: 100%;
   }
 }
-/* Modern SANBOL Settings */
+/* Modern Sunbula Settings */
 
 .modern-settings {
   padding: 28px;
@@ -3238,10 +3238,10 @@ a {
   }
 }
 /* =====================================
-   SANBOL AI - PREMIUM CHAT DESIGN
+   Sunbula AI - PREMIUM CHAT DESIGN
 ===================================== */
 
-.sanbol-ai-page {
+.Sunbula-ai-page {
   min-height: calc(100vh - 30px);
   padding: 25px 30px;
   background:
@@ -3765,7 +3765,7 @@ a {
 }
 
 @media (max-width: 700px) {
-  .sanbol-ai-page {
+  .Sunbula-ai-page {
     padding: 16px;
   }
 

@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 const defaultSettings = {
-  robotName: "SANBOL",
-  wifi: "SANBOL_WIFI",
+  robotName: "Sunbula",
+  wifi: "Sunbula_WIFI",
   connection: "Wi-Fi",
   autoScan: true,
   notifications: true,
@@ -11,7 +11,7 @@ const defaultSettings = {
 function Settings() {
   const [settings, setSettings] = useState(() => {
     try {
-      const saved = localStorage.getItem("sanbol-settings");
+      const saved = localStorage.getItem("Sunbula-settings");
       return saved
         ? { ...defaultSettings, ...JSON.parse(saved) }
         : defaultSettings;
@@ -28,13 +28,13 @@ function Settings() {
   };
 
   const saveSettings = () => {
-    localStorage.setItem("sanbol-settings", JSON.stringify(settings));
+    localStorage.setItem("Sunbula-settings", JSON.stringify(settings));
     setSavedMessage("Settings saved successfully!");
   };
 
   const resetSettings = () => {
     setSettings(defaultSettings);
-    localStorage.removeItem("sanbol-settings");
+    localStorage.removeItem("Sunbula-settings");
     setSavedMessage("Settings have been reset.");
   };
 
@@ -44,7 +44,7 @@ function Settings() {
         <div>
           <span className="settings-eyebrow">SYSTEM PREFERENCES</span>
           <h1>Settings</h1>
-          <p>Customize your SANBOL robot and manage system preferences.</p>
+          <p>Customize your Sunbula robot and manage system preferences.</p>
         </div>
 
         <div className="settings-icon">⚙️</div>
